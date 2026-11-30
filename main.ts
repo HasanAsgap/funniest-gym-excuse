@@ -1,22 +1,25 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "out";
-const entry = readFileSync("entry.txt", "utf8");
+const root = dirname(fileURLToPath(import.meta.url));
+const src = join(root, "entry.txt");
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || "out";
+const out = join(outDir, "entry.txt");
 
-if (entry.trim().length === 0) {
-  console.error("entry.txt is empty or whitespace only");
+const text = readFileSync(src, "utf8");
+if (text.length < 1 || text.length > 200) {
+  console.error(`entry must be 1-200 characters, got ${text.length}`);
   process.exit(1);
 }
-if (entry.length < 1 || entry.length > 200) {
-  console.error("entry.txt must be 1-200 characters, got " + entry.length);
+if (text.trim().length === 0) {
+  console.error("entry must not be empty or whitespace only");
   process.exit(1);
 }
-if (entry.includes("\n") || entry.includes("\r")) {
-  console.error("entry.txt must be exactly one line");
+if (text.replace(/\n$/, "").includes("\n")) {
+  console.error("entry must be exactly one line");
   process.exit(1);
 }
-
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), entry);
-console.log("wrote entry.txt (" + entry.length + " chars) to " + outDir);
+writeFileSync(out, text);
+console.log(`wrote ${out} (${text.length} chars)`);
